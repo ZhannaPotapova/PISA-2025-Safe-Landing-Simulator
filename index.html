@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PISA-2025: Модуль 5 «Безпечна посадка» (Safe Landing)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Parameter inputs inside code block */
+        .code-input {
+            background-color: #1e293b;
+            border: 1px solid #3b82f6;
+            color: #60a5fa;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-weight: 600;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .code-input:focus {
+            border-color: #93c5fd;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        }
+
+        .code-select {
+            background-color: #1e293b;
+            border: 1px solid #10b981;
+            color: #34d399;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Canvas styling */
+        #simCanvas {
+            background: radial-gradient(circle at center, #1e1b4b 0%, #090d16 100%);
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .pisa-header {
+            background: linear-gradient(90deg, #1e3a8a 0%, #1e1b4b 100%);
+            border-bottom: 2px solid #3b82f6;
+        }
+
+        /* Pulse animations */
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- PISA Header Bar -->
+    <header class="pisa-header text-white px-4 py-3 shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-3">
+            <div class="flex items-center space-x-3">
+                <span class="bg-blue-600 text-white text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">PISA 2025</span>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+                        <i class="fa-solid fa-shuttle-space text-cyan-400"></i>
+                        Модуль 5: «Безпечна посадка» (Safe Landing)
+                    </h1>
+                    <p class="text-xs text-blue-200">Галузь: Навчання в цифровому світі • Підшкала «Моделювання»</p>
+                </div>
+            </div>
+
+            <!-- Stage Navigation Pills -->
+            <div class="flex items-center gap-1 bg-slate-900/60 p-1.5 rounded-lg border border-slate-700/60 overflow-x-auto max-w-full">
+                <button onclick="switchStage(1)" id="nav-stage-1" class="stage-nav-btn px-3 py-1.5 rounded-md text-xs font-medium transition-all bg-blue-600 text-white shadow">
+                    1. Демонстрація
+                </button>
+                <button onclick="switchStage(2)" id="nav-stage-2" class="stage-nav-btn px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-300 hover:bg-slate-800">
+                    2. Тренування 2
+                </button>
+                <button onclick="switchStage(3)" id="nav-stage-3" class="stage-nav-btn px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-300 hover:bg-slate-800">
+                    3. Тренування 3
+                </button>
+                <button onclick="switchStage(4)" id="nav-stage-4" class="stage-nav-btn px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-300 hover:bg-slate-800">
+                    4. Тренування 4
+                </button>
+                <button onclick="switchStage(5)" id="nav-stage-5" class="stage-nav-btn px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-300 hover:bg-slate-800">
+                    5. Застосування
+                </button>
+                <button onclick="switchStage(6)" id="nav-stage-6" class="stage-nav-btn px-3 py-1.5 rounded-md text-xs font-medium transition-all text-amber-400 hover:bg-slate-800 flex items-center gap-1">
+                    <i class="fa-solid fa-award"></i> Звіт
+                </button>
+            </div>
+
+            <!-- Current Score Badge -->
+            <div class="hidden lg:flex items-center space-x-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-700">
+                <i class="fa-solid fa-star text-amber-400"></i>
+                <span class="text-xs text-slate-400">Накопичений бал:</span>
+                <span id="header-score" class="text-sm font-bold text-amber-400">0 / 660</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl w-full mx-auto p-3 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+        
+        <!-- LEFT PANEL: Controls, Instructions, Code Blocks, Logs & Info -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Tab Switcher for Left Panel -->
+            <div class="flex bg-slate-800/80 p-1 rounded-xl border border-slate-700">
+                <button onclick="switchLeftTab('instructions')" id="tab-instructions" class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all bg-blue-600 text-white shadow">
+                    <i class="fa-solid fa-file-contract mr-1"></i> Завдання
+                </button>
+                <button onclick="switchLeftTab('code')" id="tab-code" class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:bg-slate-700">
+                    <i class="fa-solid fa-code mr-1"></i> Параметри
+                </button>
+                <button onclick="switchLeftTab('data')" id="tab-data" class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:bg-slate-800 relative">
+                    <i class="fa-solid fa-database mr-1"></i> Дані
+                    <span id="log-count-badge" class="hidden absolute -top-1 -right-1 bg-emerald-500 text-slate-950 text-[10px] font-bold px-1.5 rounded-full">0</span>
+                </button>
+                <button onclick="switchLeftTab('info')" id="tab-info" class="flex-1 py-2 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:bg-slate-700">
+                    <i class="fa-solid fa-planet-ringed mr-1"></i> Інформація
+                </button>
+            </div>
+
+            <!-- TAB 1: Task Instructions & Interactive Questions -->
+            <div id="content-instructions" class="bg-slate-800/60 backdrop-blur border border-slate-700 rounded-xl p-5 flex flex-col justify-between space-y-4 min-h-[460px]">
+                <div>
+                    <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-3">
+                        <span id="stage-badge-title" class="text-xs font-bold text-blue-400 uppercase tracking-wide">Етап 1 • Демонстрація</span>
+                        <span id="stage-code-tag" class="text-xs font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-700">P1M504–P1M507</span>
+                    </div>
+
+                    <h2 id="stage-title" class="text-lg font-bold text-white mb-2">Контроль змінних та аналіз планет</h2>
+                    
+                    <div id="stage-description" class="text-sm text-slate-300 space-y-3 leading-relaxed">
+                        <!-- Dynamic content filled via JS -->
+                    </div>
+                </div>
+
+                <!-- Dynamic Task Interactive Form / Questions -->
+                <div id="stage-interactive-area" class="bg-slate-900/80 p-4 rounded-xl border border-slate-700/80 space-y-3">
+                    <!-- Embedded questions rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- TAB 2: Pre-built Code Control Blocks (PISA Mechanic) -->
+            <div id="content-code" class="hidden bg-slate-900 border border-slate-700 rounded-xl p-4 font-mono-code text-xs min-h-[460px] flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center text-slate-400 text-[11px] border-b border-slate-800 pb-2 mb-3">
+                        <span class="flex items-center gap-1.5 text-blue-400">
+                            <i class="fa-solid fa-gears"></i> Сценарій керування апаратом (Landing_Program.pisa)
+                        </span>
+                        <span class="text-emerald-400"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> Готово</span>
+                    </div>
+
+                    <p class="text-slate-400 italic mb-3 font-sans text-xs">
+                        💡 <span class="text-slate-300">Примітка PISA:</span> Блоки коду є фіксованими. Ви змінюєте тільки внутрішні параметри для налаштування експерименту.
+                    </p>
+
+                    <!-- Code block 1: Target Selector -->
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 mb-3 space-y-2">
+                        <div class="text-purple-400 font-semibold">// 1. Вибір цільової планети</div>
+                        <div class="pl-3 text-slate-300">
+                            <span class="text-blue-400">setTargetPlanet</span>(
+                            <select id="code-planet-select" onchange="onCodeParamChange()" class="code-select">
+                                <option value="A">Planeta_A (Atmo: 0.8, SafeSpd: 40)</option>
+                                <option value="B">Planeta_B (Vacuum, SafeSpd: 30)</option>
+                                <option value="C">Planeta_C (Thin, SafeSpd: 35)</option>
+                                <option value="D" selected>Planeta_D (Thick, SafeSpd: 35)</option>
+                                <option value="E">Planeta_E (Moderate, SafeSpd: 50)</option>
+                                <option value="G">Planeta_G (Unknown Gravity)</option>
+                            </select>
+                            );
+                        </div>
+                    </div>
+
+                    <!-- Code block 2: Engine Thrust -->
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 mb-3 space-y-2">
+                        <div class="text-purple-400 font-semibold">// 2. Налаштування потужності гальмівних двигунів</div>
+                        <div class="pl-3 text-slate-300">
+                            <span class="text-blue-400">setEngineThrustPower</span>(
+                            <input type="number" id="code-thrust-input" value="65" min="0" max="100" step="5" onchange="onCodeParamChange()" class="code-input w-16 text-center">
+                            <span class="text-emerald-400">%</span>
+                            );
+                        </div>
+                        <div class="pl-3 text-slate-500 text-[11px]">
+                            // Витрата пального пропорційна потужності.
+                        </div>
+                    </div>
+
+                    <!-- Code block 3: Parachute Deployment -->
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 mb-3 space-y-2">
+                        <div class="text-purple-400 font-semibold">// 3. Система аеродинамічного гальмування</div>
+                        <div class="pl-3 text-slate-300 flex items-center gap-2">
+                            <span class="text-blue-400">enableParachute</span> = 
+                            <select id="code-parachute-select" onchange="onCodeParamChange()" class="code-select">
+                                <option value="true">TRUE (Увімкнено)</option>
+                                <option value="false">FALSE (Вимкнено)</option>
+                            </select>;
+                        </div>
+                        <div class="pl-3 text-slate-500 text-[11px]">
+                            // Ефективність залежить від щільності атмосфери.
+                        </div>
+                    </div>
+
+                    <!-- Code block 4: Multi-stage route toggle (Stage 5 specific) -->
+                    <div id="multi-stage-code-container" class="bg-slate-950 p-3 rounded-lg border border-amber-900/40 space-y-2 opacity-50">
+                        <div class="text-amber-400 font-semibold">// 4. Багатоцільовий маршрут (Оптимізація)</div>
+                        <div class="pl-3 text-slate-300 flex items-center gap-2">
+                            <span class="text-blue-400">setMultiStopRoute</span> = 
+                            <span id="multi-stop-status" class="text-amber-300 font-bold">АКТИВНИЙ ДЛЯ ЕТАПУ 5</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-800 flex justify-between items-center text-slate-400 font-sans text-xs">
+                    <span>Стан коду: <strong class="text-emerald-400">Валідний</strong></span>
+                    <button onclick="switchLeftTab('instructions')" class="text-blue-400 hover:underline text-xs">
+                        Повернутися до опису <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 3: Experimental Data Log Table -->
+            <div id="content-data" class="hidden bg-slate-900 border border-slate-700 rounded-xl p-4 min-h-[460px] flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2 mb-3">
+                        <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-table text-emerald-400"></i> Журнал експериментальних запусків
+                        </h3>
+                        <button onclick="clearLogsConfirm()" class="text-xs text-rose-400 hover:text-rose-300">
+                            <i class="fa-solid fa-trash-can"></i> Очистити
+                        </button>
+                    </div>
+
+                    <p class="text-xs text-slate-400 mb-3">
+                        Усі результати симуляції автоматично фіксуються тут для порівняльного аналізу та гіпотез.
+                    </p>
+
+                    <div class="overflow-x-auto max-h-[320px]">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-800 text-slate-300 border-b border-slate-700">
+                                    <th class="p-2 font-semibold">#</th>
+                                    <th class="p-2 font-semibold">Планета</th>
+                                    <th class="p-2 font-semibold">Парашут</th>
+                                    <th class="p-2 font-semibold">Тяга</th>
+                                    <th class="p-2 font-semibold">Швидкість</th>
+                                    <th class="p-2 font-semibold">Пальне</th>
+                                    <th class="p-2 font-semibold">Результат</th>
+                                </tr>
+                            </thead>
+                            <tbody id="data-log-tbody" class="divide-y divide-slate-800 text-slate-300">
+                                <tr>
+                                    <td colspan="7" class="p-4 text-center text-slate-500 italic">Експериментів ще не проведено. Запустіть симуляцію.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="text-xs text-slate-400 pt-2 border-t border-slate-800 flex justify-between items-center">
+                    <span>Всього випробувань: <strong id="total-experiments-count" class="text-white">0</strong></span>
+                    <span class="text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-floppy-disk"></i> Автозбереження PISA</span>
+                </div>
+            </div>
+
+            <!-- TAB 4: Planetary Info Reference Database -->
+            <div id="content-info" class="hidden bg-slate-900 border border-slate-700 rounded-xl p-4 min-h-[460px] flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2 mb-3">
+                        <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-globe text-cyan-400"></i> База даних астрономічних об'єктів
+                        </h3>
+                        <span class="text-xs text-slate-400 font-mono">PISA_ASTRO_DB</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-800 text-slate-300 border-b border-slate-700">
+                                    <th class="p-2 font-semibold">Планета</th>
+                                    <th class="p-2 font-semibold">Гравітація (g)</th>
+                                    <th class="p-2 font-semibold">Щільність атмосфери (ρ)</th>
+                                    <th class="p-2 font-semibold">Безп. швидкість</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800 text-slate-300">
+                                <tr class="hover:bg-slate-800/50">
+                                    <td class="p-2 font-bold text-cyan-400">Планета A</td>
+                                    <td class="p-2">6.0 м/с²</td>
+                                    <td class="p-2">0.8 (Помірне)</td>
+                                    <td class="p-2 font-semibold text-emerald-400">40 м/с</td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/50">
+                                    <td class="p-2 font-bold text-amber-400">Планета B</td>
+                                    <td class="p-2">4.0 м/с²</td>
+                                    <td class="p-2 text-rose-400">0.0 (Ваккум)</td>
+                                    <td class="p-2 font-semibold text-emerald-400">30 м/с</td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/50">
+                                    <td class="p-2 font-bold text-emerald-400">Планета C</td>
+                                    <td class="p-2">9.8 м/с²</td>
+                                    <td class="p-2">0.5 (Розріджена)</td>
+                                    <td class="p-2 font-semibold text-emerald-400">35 м/с</td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/50">
+                                    <td class="p-2 font-bold text-purple-400">Планета D</td>
+                                    <td class="p-2">8.0 м/с²</td>
+                                    <td class="p-2">1.2 (Щільна)</td>
+                                    <td class="p-2 font-semibold text-emerald-400">35 м/с</td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/50">
+                                    <td class="p-2 font-bold text-rose-400">Планета E</td>
+                                    <td class="p-2">11.0 м/с²</td>
+                                    <td class="p-2">1.0 (Висока)</td>
+                                    <td class="p-2 font-semibold text-emerald-400">50 м/с</td>
+                                </tr>
+                                <tr class="bg-amber-950/20 hover:bg-amber-950/30 border-l-2 border-amber-500">
+                                    <td class="p-2 font-bold text-amber-300">Планета G</td>
+                                    <td class="p-2 font-bold text-amber-400">❓ Невідомо (Тренування 4)</td>
+                                    <td class="p-2">1.2 (Щільна)</td>
+                                    <td class="p-2 font-semibold text-emerald-400">35 м/с</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-slate-950 rounded-lg border border-slate-800 text-[11px] text-slate-400 mt-3">
+                    <span class="text-amber-400 font-semibold">💡 Принцип ізоляції змінних:</span> Для порівняння впливу сил гравітації між планетними системами слід обирати планети з однаковою щільністю атмосфери (ρ).
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: Interactive Simulation Canvas & Controls -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            
+            <div class="bg-slate-800/60 backdrop-blur border border-slate-700 rounded-xl p-4 flex flex-col justify-between shadow-2xl relative">
+                
+                <!-- Viewport Top Status & Telemetry Bar -->
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3 bg-slate-900/90 p-3 rounded-lg border border-slate-700">
+                    <div class="flex items-center space-x-3">
+                        <span class="flex h-3 w-3 relative">
+                          <span id="sim-status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span id="sim-status-dot" class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                        </span>
+                        <div>
+                            <div id="sim-status-text" class="text-xs font-bold text-emerald-400 uppercase tracking-wide">Симулятор готовий</div>
+                            <div id="current-target-display" class="text-[11px] text-slate-400">Ціль: Планета D</div>
+                        </div>
+                    </div>
+
+                    <!-- Live Dynamic Gauges -->
+                    <div class="flex items-center gap-4 text-xs font-mono">
+                        <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800">
+                            <span class="text-slate-400">Висота:</span>
+                            <span id="gauge-altitude" class="text-cyan-400 font-bold">1000 м</span>
+                        </div>
+                        <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800">
+                            <span class="text-slate-400">Швидкість:</span>
+                            <span id="gauge-speed" class="text-amber-400 font-bold">0 м/с</span>
+                        </div>
+                        <div class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800">
+                            <span class="text-slate-400">Пальне:</span>
+                            <span id="gauge-fuel" class="text-emerald-400 font-bold">100%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas Viewport -->
+                <div class="relative flex justify-center items-center overflow-hidden rounded-xl border border-slate-700/80">
+                    <canvas id="simCanvas" width="600" height="420" class="w-full max-w-full h-auto cursor-crosshair"></canvas>
+                    
+                    <!-- Overlay Message Box -->
+                    <div id="sim-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col justify-center items-center text-center p-6 transition-all">
+                        <div id="overlay-icon" class="text-5xl mb-3 text-emerald-400">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <h3 id="overlay-title" class="text-xl font-bold text-white mb-2">Успішна безпечна посадка!</h3>
+                        <p id="overlay-desc" class="text-sm text-slate-300 max-w-md mb-4">Швидкість при заторканні поверхні склала 24 м/с (допустимо до 35 м/с). Залишок пального: 42%.</p>
+                        <button onclick="hideOverlay()" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs px-5 py-2.5 rounded-lg shadow transition-all">
+                            Продовжити аналіз
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bottom Simulation Control Buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+                    <div class="flex items-center space-x-2">
+                        <button id="btn-launch" onclick="startSimulation()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-lg transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2">
+                            <i class="fa-solid fa-rocket"></i> Запустити симуляцію
+                        </button>
+                        <button id="btn-reset" onclick="resetSimulation()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium text-xs px-4 py-2.5 rounded-xl transition-all flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-left"></i> Скидання
+                        </button>
+                    </div>
+
+                    <!-- Speed Multipliers -->
+                    <div class="flex items-center space-x-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                        <span class="text-[11px] text-slate-400 px-2 font-medium">Швидкість:</span>
+                        <button onclick="setSimSpeed(1)" id="speed-1" class="speed-btn px-2.5 py-1 text-xs rounded-lg font-mono bg-blue-600 text-white">1x</button>
+                        <button onclick="setSimSpeed(2)" id="speed-2" class="speed-btn px-2.5 py-1 text-xs rounded-lg font-mono text-slate-400 hover:bg-slate-800">2x</button>
+                        <button onclick="setSimSpeed(4)" id="speed-4" class="speed-btn px-2.5 py-1 text-xs rounded-lg font-mono text-slate-400 hover:bg-slate-800">4x</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Contextual Quick Tips Box -->
+            <div class="bg-blue-950/40 border border-blue-800/50 p-3.5 rounded-xl text-xs text-blue-200 flex items-start gap-3">
+                <i class="fa-solid fa-lightbulb text-amber-400 text-base mt-0.5"></i>
+                <div id="quick-hint-text">
+                    <strong>Підказка PISA:</strong> Для досягнення повного бала важливо не просто підібрати вдале значення, а провести серію систематичних зіставних експериментів.
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Modal: Comprehensive PISA Scoring & Diagnostics Report -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeReportModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-4 mb-5">
+                <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 text-2xl">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white">Оціночний звіт PISA-2025</h2>
+                    <p class="text-xs text-slate-400">Результати виконання модуля «Безпечна посадка»</p>
+                </div>
+            </div>
+
+            <!-- Score Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center">
+                    <div class="text-xs text-slate-400 uppercase font-semibold">Шкала PISA</div>
+                    <div id="modal-pisa-score" class="text-3xl font-extrabold text-amber-400 my-1">650</div>
+                    <div id="modal-pisa-level" class="text-xs text-emerald-400 font-bold">Рівень 6 (Повний бал)</div>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center">
+                    <div class="text-xs text-slate-400 uppercase font-semibold">Код оцінювання</div>
+                    <div id="modal-pisa-code" class="text-3xl font-extrabold text-blue-400 my-1">Код 4</div>
+                    <div class="text-xs text-slate-400">Full Credit</div>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center">
+                    <div class="text-xs text-slate-400 uppercase font-semibold">Проведено дослідів</div>
+                    <div id="modal-total-runs" class="text-3xl font-extrabold text-purple-400 my-1">8</div>
+                    <div class="text-xs text-slate-400">Зафіксовано в лозі</div>
+                </div>
+            </div>
+
+            <!-- Detailed Rubric Breakdown -->
+            <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-blue-400"></i> Деталізація критеріїв за етапами
+            </h3>
+            <div id="rubric-breakdown-container" class="space-y-3 mb-6">
+                <!-- Dynamic evaluation per stage injected here -->
+            </div>
+
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs text-slate-300 space-y-2 mb-5">
+                <div class="font-bold text-amber-400 flex items-center gap-1">
+                    <i class="fa-solid fa-graduation-cap"></i> Методичний висновок PISA:
+                </div>
+                <p id="modal-pedagogical-feedback" class="leading-relaxed text-slate-300">
+                    Учень/учениця продемонстрували високий рівень критичного та комп'ютерного мислення, ефективно застосували принцип ізоляції змінних для дослідження гравітації та атмосферного опору.
+                </p>
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <button onclick="closeReportModal()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition-all">
+                    Закрити
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global State & Data Store
+        const state = {
+            currentStage: 1,
+            activeTab: 'instructions',
+            simSpeed: 1,
+            isRunning: false,
+            
+            // Code & Configuration Parameters
+            params: {
+                planet: 'D',
+                thrust: 65,
+                parachute: true,
+                multiRoute: false
+            },
+
+            // Landed/Target values for calculation
+            calculatedTargetA: null,
+            calculatedTargetE: null,
+            unknownGravityG: null,
+
+            // Stage Interactive Inputs State
+            answers: {
+                stage1_planets: [],
+                stage3_best_planet: null,
+                stage4_gravity_g: null,
+                stage5_speed_a: null,
+                stage5_speed_e: null
+            },
+
+            // Experimental Logs
+            logs: [],
+
+            // Physics Simulation Dynamic Variables
+            sim: {
+                altitude: 1000, // meters
+                velocity: 0,    // m/s downward
+                fuel: 100,      // percentage
+                stageIndex: 0,  // For multi-stage flight (Stage 5)
+                currentRoute: ['A']
+            }
+        };
+
+        // Astronomical Database Specs
+        const PLANETS = {
+            'A': { name: 'Планета A', g: 6.0, density: 0.8, safeSpeed: 40, color: '#38bdf8' },
+            'B': { name: 'Планета B', g: 4.0, density: 0.0, safeSpeed: 30, color: '#fbbf24' },
+            'C': { name: 'Планета C', g: 9.8, density: 0.5, safeSpeed: 35, color: '#34d399' },
+            'D': { name: 'Планета D', g: 8.0, density: 1.2, safeSpeed: 35, color: '#c084fc' },
+            'E': { name: 'Планета E', g: 11.0, density: 1.0, safeSpeed: 50, color: '#f87171' },
+            'G': { name: 'Планета G', g: 7.5, density: 1.2, safeSpeed: 35, color: '#f59e0b', unknown: true }
+        };
+
+        // Stage Descriptions Data & Questions
+        const STAGE_DATA = {
+            1: {
+                title: "Етап 1: Демонстрація — Контроль змінних",
+                codeTag: "P1M504–P1M507",
+                badge: "Етап 1 • Демонстрація",
+                hint: "Для визначення впливу сили тяжіння необхідно порівняти дві планети з ОДНАКОВОЮ щільністю атмосфери.",
+                desc: `
+                    <p>Проаналізуйте табличні дані на вкладці <strong>«Інформація»</strong>.</p>
+                    <p>Для з'ясування чистого впливу сили тяжіння (гравітації) на швидкість падіння апарата, експеримент має бути підпорядкований принципу <i>ізоляції змінних</i>.</p>
+                    <p class="text-amber-300 font-medium">Завдання: Оберіть дві планети з бази даних, порівняння яких дозволить дослідити виключно вплив гравітації за однакового атмосферного опору.</p>
+                `,
+                renderInteractive: () => `
+                    <div class="space-y-3">
+                        <label class="block text-xs font-semibold text-slate-200">Оберіть ДВІ планети для порівняльного аналізу:</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            ${['A','B','C','D','E','G'].map(p => `
+                                <button onclick="toggleStage1Planet('${p}')" id="btn-p1-${p}" class="p-2 text-xs rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:border-blue-500 flex items-center justify-between">
+                                    <span>Планета ${p}</span>
+                                    <i id="icon-p1-${p}" class="fa-regular fa-square"></i>
+                                </button>
+                            `).join('')}
+                        </div>
+                        <button onclick="submitStage1()" class="w-full mt-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs py-2 rounded-lg transition-all">
+                            Підтвердити вибір
+                        </button>
+                        <div id="stage1-feedback" class="text-xs text-center font-medium min-h-[18px]"></div>
+                    </div>
+                `
+            },
+            2: {
+                title: "Етап 2: Тренування 2 — М'яка посадка на Планеті D",
+                codeTag: "P1M513",
+                badge: "Етап 2 • Тренування 2",
+                hint: "Перейдіть на вкладку «Параметри» та налаштуйте потужність двигунів. Після запусків перевірте результати у вкладці «Дані».",
+                desc: `
+                    <p>Ваше завдання — здійснити безпечну посадку космічного апарата на <strong>Планеті D</strong> та зберегти при цьому достатньо пального (щонайменше 25%) для повернення на орбитальну станцію.</p>
+                    <ul class="list-disc pl-4 space-y-1 text-slate-300">
+                        <li>Максимально безпечна швидкість посадки для D: <strong>35 м/с</strong>.</li>
+                        <li>Налаштуйте рівень потужності двигунів у % на вкладці <strong>«Параметри»</strong>.</li>
+                        <li>Запустіть симуляцію та досягніть успішного посадкового режиму.</li>
+                    </ul>
+                `,
+                renderInteractive: () => `
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-xs bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+                            <span>Статус випробування D:</span>
+                            <span id="st2-status" class="font-bold text-amber-400">Не виконано</span>
+                        </div>
+                        <button onclick="switchLeftTab('code')" class="w-full bg-slate-800 hover:bg-slate-700 text-blue-400 border border-blue-500/30 text-xs py-2 rounded-lg flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-sliders"></i> Перейти до налаштування потужності
+                        </button>
+                    </div>
+                `
+            },
+            3: {
+                title: "Етап 3: Тренування 3 — Ефективність парашута",
+                codeTag: "P1M514",
+                badge: "Етап 3 • Тренування 3",
+                hint: "Проведіть порівняльні випробування з увімкненим та вимкненим парашутом на планетах B, C та D.",
+                desc: `
+                    <p>Визначте, на якій планеті (<strong>B, C чи D</strong>) застосування парашута забезпечує <strong>найсильніше зниження швидкості</strong> посадки.</p>
+                    <p>Для обґрунтованого висновку необхідно провести систематичну серію експериментів у симуляторі: випробувати апарат з парашутом та без нього за однакових умов потужності двигунів.</p>
+                `,
+                renderInteractive: () => `
+                    <div class="space-y-3">
+                        <label class="block text-xs font-semibold text-slate-200">На якій планеті парашут найефективніший?</label>
+                        <select id="stage3-select" onchange="state.answers.stage3_best_planet = this.value" class="w-full bg-slate-950 border border-slate-700 text-xs rounded-lg p-2 text-slate-200">
+                            <option value="">-- Оберіть планету за результатами тестів --</option>
+                            <option value="B">Планета B (Атмосфера: 0.0)</option>
+                            <option value="C">Планета C (Атмосфера: 0.5)</option>
+                            <option value="D">Планета D (Атмосфера: 1.2)</option>
+                        </select>
+                        <button onclick="submitStage3()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs py-2 rounded-lg">
+                            Зберегти відповідь
+                        </button>
+                        <div id="stage3-feedback" class="text-xs text-center font-medium min-h-[18px]"></div>
+                    </div>
+                `
+            },
+            4: {
+                title: "Етап 4: Тренування 4 — Визначення гравітації (Планета G)",
+                codeTag: "P1M515",
+                badge: "Етап 4 • Тренування 4",
+                hint: "Порівняйте показники Планети G з планетою, що має аналогічну щільність атмосфери (Планета D).",
+                desc: `
+                    <p>Значення сили тяжіння на <strong>Планеті G</strong> є невідомим у базі даних.</p>
+                    <p>Скористайтеся принципом ізоляції змінних. Оберіть у вкладці «Параметри» Планету G, проведіть серію випробувань та обчисліть точне значення прискорення вільного падіння $g$ (м/с²).</p>
+                `,
+                renderInteractive: () => `
+                    <div class="space-y-3">
+                        <label class="block text-xs font-semibold text-slate-200">Введіть обчислене значення гравітації на Планеті G (м/с²):</label>
+                        <div class="flex gap-2">
+                            <input type="number" step="0.1" id="input-gravity-g" placeholder="наприклад, 7.5" class="bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white flex-1">
+                            <button onclick="submitStage4()" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs px-4 rounded-lg">
+                                Перевірити
+                            </button>
+                        </div>
+                        <div id="stage4-feedback" class="text-xs text-center font-medium min-h-[18px]"></div>
+                    </div>
+                `
+            },
+            5: {
+                title: "Етап 5: Застосування — Оптимізація складного маршруту",
+                codeTag: "P1M519",
+                badge: "Етап 5 • Застосування",
+                hint: "Введіть розраховані граничні швидкості (A=40, E=50) та здійсніть подвійну посадку за один переліт.",
+                desc: `
+                    <p>Комплексне завдання на оптимізацію: апарат має здійснити послідовну безпечну посадку на <strong>Планеті A</strong>, потім на <strong>Планеті E</strong> і повернутися до станції.</p>
+                    <p class="text-amber-300 font-semibold">Увага: Заповніть обов'язкові розраховані значення швидкості перед запуском місії!</p>
+                `,
+                renderInteractive: () => `
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[11px] text-slate-400">Безп. швидкість A:</label>
+                                <input type="number" id="input-speed-a" placeholder="40" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-xs text-white">
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-slate-400">Безп. швидкість E:</label>
+                                <input type="number" id="input-speed-e" placeholder="50" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-xs text-white">
+                            </div>
+                        </div>
+                        <button onclick="submitStage5Params()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs py-2 rounded-lg">
+                            Підтвердити розраховані значення та запустити переліт
+                        </button>
+                        <div id="stage5-feedback" class="text-xs text-center font-medium min-h-[18px]"></div>
+                    </div>
+                `
+            },
+            6: {
+                title: "Підсумковий звіт та діагностика балів PISA",
+                codeTag: "PISA-EVAL-COMPLETE",
+                badge: "Етап 6 • Звіт",
+                hint: "Натисніть кнопку нижче для генерування повного психометричного та діагностичного звіту.",
+                desc: `
+                    <p>Вітаємо! Ви пройшли всі етапи дослідження в цифровому симуляторі «Безпечна посадка».</p>
+                    <p>Автоматична система оцінювання PISA проаналізувала всі ваші дії у розрізі лог-файлів, повноти контрольних експериментів та точності обчислень.</p>
+                `,
+                renderInteractive: () => `
+                    <button onclick="generateFullPisaReport()" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs py-3 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-square-poll-vertical text-base"></i> Відкрити розширений підсумковий звіт
+                    </button>
+                `
+            }
+        };
+
+        // UI Navigation & View Handlers
+        function switchStage(stageNum) {
+            state.currentStage = stageNum;
+
+            // Update Stage Buttons Style
+            document.querySelectorAll('.stage-nav-btn').forEach((btn, idx) => {
+                if (idx + 1 === stageNum) {
+                    btn.className = "stage-nav-btn px-3 py-1.5 rounded-md text-xs font-medium transition-all bg-blue-600 text-white shadow";
+                } else {
+                    btn.className = "stage-nav-btn px-3 py-1.5 rounded-md text-xs font-medium transition-all text-slate-300 hover:bg-slate-800";
+                }
+            });
+
+            // Update Target Planet default according to Stage
+            if (stageNum === 2) state.params.planet = 'D';
+            if (stageNum === 4) state.params.planet = 'G';
+            if (stageNum === 5) state.params.planet = 'A';
+
+            document.getElementById('code-planet-select').value = state.params.planet;
+            updatePlanetDisplay();
+
+            // Render Stage Content
+            const stData = STAGE_DATA[stageNum];
+            document.getElementById('stage-badge-title').innerText = stData.badge;
+            document.getElementById('stage-code-tag').innerText = stData.codeTag;
+            document.getElementById('stage-title').innerText = stData.title;
+            document.getElementById('stage-description').innerHTML = stData.desc;
+            document.getElementById('quick-hint-text').innerHTML = `<strong>Підказка PISA:</strong> ${stData.hint}`;
+            document.getElementById('stage-interactive-area').innerHTML = stData.renderInteractive();
+
+            // Toggle Multi-stage indicator
+            const multiContainer = document.getElementById('multi-stage-code-container');
+            if (stageNum === 5) {
+                multiContainer.classList.remove('opacity-50');
+            } else {
+                multiContainer.classList.add('opacity-50');
+            }
+
+            resetSimulation();
+        }
+
+        function switchLeftTab(tabName) {
+            state.activeTab = tabName;
+            ['instructions', 'code', 'data', 'info'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const content = document.getElementById(`content-${t}`);
+                if (t === tabName) {
+                    btn.className = "flex-1 py-2 text-xs font-semibold rounded-lg transition-all bg-blue-600 text-white shadow";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 py-2 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:bg-slate-800";
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        function onCodeParamChange() {
+            state.params.planet = document.getElementById('code-planet-select').value;
+            state.params.thrust = parseInt(document.getElementById('code-thrust-input').value) || 0;
+            state.params.parachute = document.getElementById('code-parachute-select').value === 'true';
+            
+            updatePlanetDisplay();
+            resetSimulation();
+        }
+
+        function updatePlanetDisplay() {
+            const pInfo = PLANETS[state.params.planet];
+            document.getElementById('current-target-display').innerText = `Ціль: ${pInfo.name} (ρ=${pInfo.density})`;
+        }
+
+        function setSimSpeed(spd) {
+            state.simSpeed = spd;
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.className = "speed-btn px-2.5 py-1 text-xs rounded-lg font-mono text-slate-400 hover:bg-slate-800";
+            });
+            document.getElementById(`speed-${spd}`).className = "speed-btn px-2.5 py-1 text-xs rounded-lg font-mono bg-blue-600 text-white";
+        }
+
+        // Stage 1 Planet Selection Handler
+        function toggleStage1Planet(planetKey) {
+            const index = state.answers.stage1_planets.indexOf(planetKey);
+            if (index > -1) {
+                state.answers.stage1_planets.splice(index, 1);
+            } else {
+                if (state.answers.stage1_planets.length < 2) {
+                    state.answers.stage1_planets.push(planetKey);
+                }
+            }
+
+            // Update visual state of buttons
+            ['A','B','C','D','E','G'].forEach(p => {
+                const btn = document.getElementById(`btn-p1-${p}`);
+                const icon = document.getElementById(`icon-p1-${p}`);
+                if (state.answers.stage1_planets.includes(p)) {
+                    btn.className = "p-2 text-xs rounded-lg border border-blue-500 bg-blue-950/60 text-blue-300 font-bold flex items-center justify-between";
+                    icon.className = "fa-solid fa-square-check text-blue-400";
+                } else {
+                    btn.className = "p-2 text-xs rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:border-blue-500 flex items-center justify-between";
+                    icon.className = "fa-regular fa-square";
+                }
+            });
+        }
+
+        function submitStage1() {
+            const feedback = document.getElementById('stage1-feedback');
+            const selected = state.answers.stage1_planets;
+
+            if (selected.length !== 2) {
+                feedback.className = "text-xs text-center font-medium text-amber-400";
+                feedback.innerText = "Будь ласка, оберіть саме ДВІ планети!";
+                return;
+            }
+
+            // Correct combination: Planet D and Planet G (both have atmospheric density ρ = 1.2)
+            if ((selected.includes('D') && selected.includes('G'))) {
+                feedback.className = "text-xs text-center font-medium text-emerald-400";
+                feedback.innerText = "✓ Правильно! Планети D та G мають однакову щільність атмосфери (1.2).";
+            } else {
+                feedback.className = "text-xs text-center font-medium text-rose-400";
+                feedback.innerText = "✕ Невірно. Зверніть увагу на параметр щільності атмосфери (ρ) в базі даних.";
+            }
+            updateHeaderScore();
+        }
+
+        function submitStage3() {
+            const feedback = document.getElementById('stage3-feedback');
+            const val = state.answers.stage3_best_planet;
+
+            if (!val) {
+                feedback.className = "text-xs text-center font-medium text-amber-400";
+                feedback.innerText = "Оберіть планету зі списку!";
+                return;
+            }
+
+            if (val === 'D') {
+                feedback.className = "text-xs text-center font-medium text-emerald-400";
+                feedback.innerText = "✓ Правильно! На планеті D найщільніша атмосфера (1.2), що забезпечує максимальне гальмування.";
+            } else {
+                feedback.className = "text-xs text-center font-medium text-rose-400";
+                feedback.innerText = "✕ Не зовсім. Перевірте значення щільності атмосфери в базі даних.";
+            }
+            updateHeaderScore();
+        }
+
+        function submitStage4() {
+            const feedback = document.getElementById('stage4-feedback');
+            const val = parseFloat(document.getElementById('input-gravity-g').value);
+            state.answers.stage4_gravity_g = val;
+
+            if (isNaN(val)) {
+                feedback.className = "text-xs text-center font-medium text-amber-400";
+                feedback.innerText = "Введіть числове значення!";
+                return;
+            }
+
+            if (Math.abs(val - 7.5) <= 0.2) {
+                feedback.className = "text-xs text-center font-medium text-emerald-400";
+                feedback.innerText = "✓ Відмінно! Гравітація планети G становить точно 7.5 м/с².";
+            } else {
+                feedback.className = "text-xs text-center font-medium text-rose-400";
+                feedback.innerText = "✕ Розрахунок неточний. Порівняйте падіння апарата на D та G без двигунів.";
+            }
+            updateHeaderScore();
+        }
+
+        function submitStage5Params() {
+            const feedback = document.getElementById('stage5-feedback');
+            const spdA = parseInt(document.getElementById('input-speed-a').value);
+            const spdE = parseInt(document.getElementById('input-speed-e').value);
+
+            state.answers.stage5_speed_a = spdA;
+            state.answers.stage5_speed_e = spdE;
+
+            if (spdA === 40 && spdE === 50) {
+                feedback.className = "text-xs text-center font-medium text-emerald-400";
+                feedback.innerText = "✓ Показники швидкості введено вірно! Тепер зробіть вдалий переліт.";
+            } else {
+                feedback.className = "text-xs text-center font-medium text-amber-400";
+                feedback.innerText = "Перевірте введені значення (Правильні: A=40, E=50).";
+            }
+            updateHeaderScore();
+        }
+
+        // Canvas Physics Engine
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resetSimulation() {
+            state.isRunning = false;
+            state.sim.altitude = 1000;
+            state.sim.velocity = 0;
+            state.sim.fuel = 100;
+            
+            document.getElementById('sim-status-text').innerText = "Симулятор готовий";
+            document.getElementById('sim-status-text').className = "text-xs font-bold text-emerald-400 uppercase tracking-wide";
+            document.getElementById('sim-status-dot').className = "relative inline-flex rounded-full h-3 w-3 bg-emerald-500";
+            document.getElementById('sim-status-ping').className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+
+            hideOverlay();
+            updateGauges();
+            drawScene();
+        }
+
+        function startSimulation() {
+            if (state.isRunning) return;
+            state.isRunning = true;
+
+            document.getElementById('sim-status-text').innerText = "Симуляція у процесі...";
+            document.getElementById('sim-status-text').className = "text-xs font-bold text-amber-400 uppercase tracking-wide animate-pulse";
+            document.getElementById('sim-status-dot').className = "relative inline-flex rounded-full h-3 w-3 bg-amber-500";
+
+            let lastTime = performance.now();
+
+            function simLoop(now) {
+                if (!state.isRunning) return;
+
+                const dt = Math.min((now - lastTime) / 1000, 0.1) * state.simSpeed;
+                lastTime = now;
+
+                updatePhysics(dt);
+                drawScene();
+
+                if (state.sim.altitude > 0) {
+                    requestAnimationFrame(simLoop);
+                } else {
+                    finishSimulation();
+                }
+            }
+
+            requestAnimationFrame(simLoop);
+        }
+
+        function updatePhysics(dt) {
+            const planet = PLANETS[state.params.planet];
+            
+            // Forces calculation
+            const gravity = planet.g; // m/s^2 downward
+            
+            // Drag force from atmosphere & parachute
+            let dragCoeff = 0.001 * planet.density;
+            if (state.params.parachute && planet.density > 0) {
+                dragCoeff += 0.02 * planet.density;
+            }
+            const drag = dragCoeff * state.sim.velocity * state.sim.velocity; // upward
+
+            // Thrust force
+            let thrustForce = 0;
+            if (state.sim.fuel > 0 && state.params.thrust > 0) {
+                thrustForce = (state.params.thrust / 100) * 18.0; // max 18 m/s^2 thrust
+                // Fuel consumption
+                const fuelBurn = (state.params.thrust / 100) * 8.0 * dt;
+                state.sim.fuel = Math.max(0, state.sim.fuel - fuelBurn);
+            }
+
+            // Net acceleration
+            const netAccel = gravity - thrustForce - (state.sim.velocity > 0 ? drag : 0);
+
+            // Integrate velocity & altitude
+            state.sim.velocity += netAccel * dt * 10;
+            state.sim.altitude -= state.sim.velocity * dt * 5;
+
+            if (state.sim.altitude < 0) {
+                state.sim.altitude = 0;
+            }
+
+            updateGauges();
+        }
+
+        function updateGauges() {
+            document.getElementById('gauge-altitude').innerText = `${Math.round(state.sim.altitude)} м`;
+            document.getElementById('gauge-speed').innerText = `${Math.round(state.sim.velocity)} м/с`;
+            document.getElementById('gauge-fuel').innerText = `${Math.round(state.sim.fuel)}%`;
+        }
+
+        function finishSimulation() {
+            state.isRunning = false;
+            const planet = PLANETS[state.params.planet];
+            const finalSpeed = Math.round(state.sim.velocity);
+            const fuelLeft = Math.round(state.sim.fuel);
+            const isSafeSpeed = finalSpeed <= planet.safeSpeed;
+            const isSuccess = isSafeSpeed && (fuelLeft >= 20 || state.currentStage !== 2);
+
+            // Log attempt into Data Table
+            logExperimentRun(planet.name, state.params.parachute, state.params.thrust, finalSpeed, fuelLeft, isSuccess);
+
+            // Show Result Modal
+            showOverlay(isSuccess, finalSpeed, planet.safeSpeed, fuelLeft);
+
+            // Update Stage completion tags
+            if (state.currentStage === 2 && isSuccess) {
+                const st2Tag = document.getElementById('st2-status');
+                if (st2Tag) {
+                    st2Tag.innerText = "✓ Успішно виконано!";
+                    st2Tag.className = "font-bold text-emerald-400";
+                }
+            }
+
+            updateHeaderScore();
+        }
+
+        function drawScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const planet = PLANETS[state.params.planet];
+
+            // 1. Draw Starry Background
+            ctx.fillStyle = "#ffffff";
+            for (let i = 0; i < 40; i++) {
+                const x = (i * 37) % canvas.width;
+                const y = (i * 97) % (canvas.height - 80);
+                ctx.globalAlpha = 0.3 + (i % 5) * 0.15;
+                ctx.fillRect(x, y, (i % 2) + 1, (i % 2) + 1);
+            }
+            ctx.globalAlpha = 1.0;
+
+            // 2. Draw Planet Surface
+            const surfaceY = canvas.height - 60;
+            ctx.fillStyle = planet.color;
+            ctx.beginPath();
+            ctx.rect(0, surfaceY, canvas.width, 60);
+            ctx.fill();
+
+            // Surface texture/craters
+            ctx.fillStyle = "rgba(0,0,0,0.2)";
+            ctx.beginPath();
+            ctx.arc(100, surfaceY + 25, 18, 0, Math.PI * 2);
+            ctx.arc(350, surfaceY + 35, 25, 0, Math.PI * 2);
+            ctx.arc(500, surfaceY + 15, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Atmosphere aura visual
+            if (planet.density > 0) {
+                const grad = ctx.createLinearGradient(0, surfaceY - 150, 0, surfaceY);
+                grad.addColorStop(0, "rgba(56, 189, 248, 0)");
+                grad.addColorStop(1, `rgba(56, 189, 248, ${Math.min(0.3, planet.density * 0.2)})`);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, surfaceY - 150, canvas.width, 150);
+            }
+
+            // 3. Calculate Lander Y position
+            // Altitude 1000m -> Y = 60, Altitude 0m -> Y = surfaceY - 25
+            const startY = 50;
+            const landerY = surfaceY - 25 - ((state.sim.altitude / 1000) * (surfaceY - 25 - startY));
+
+            // 4. Draw Lander
+            const craftX = canvas.width / 2;
+
+            // Draw Parachute if enabled and atmosphere present
+            if (state.params.parachute && planet.density > 0 && state.sim.altitude > 10) {
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(craftX - 15, landerY - 10);
+                ctx.lineTo(craftX - 35, landerY - 45);
+                ctx.moveTo(craftX + 15, landerY - 10);
+                ctx.lineTo(craftX + 35, landerY - 45);
+                ctx.stroke();
+
+                // Dome
+                ctx.fillStyle = "#f43f5e";
+                ctx.beginPath();
+                ctx.arc(craftX, landerY - 45, 35, Math.PI, 0);
+                ctx.fill();
+            }
+
+            // Draw Lander Engine Thrust Flame
+            if (state.sim.fuel > 0 && state.params.thrust > 0 && state.isRunning && state.sim.altitude > 0) {
+                ctx.fillStyle = "#f97316";
+                ctx.beginPath();
+                ctx.moveTo(craftX - 8, landerY + 12);
+                ctx.lineTo(craftX + 8, landerY + 12);
+                ctx.lineTo(craftX, landerY + 12 + (state.params.thrust / 3));
+                ctx.fill();
+
+                ctx.fillStyle = "#fef08a";
+                ctx.beginPath();
+                ctx.moveTo(craftX - 4, landerY + 12);
+                ctx.lineTo(craftX + 4, landerY + 12);
+                ctx.lineTo(craftX, landerY + 12 + (state.params.thrust / 5));
+                ctx.fill();
+            }
+
+            // Spacecraft Body
+            ctx.fillStyle = "#94a3b8";
+            ctx.beginPath();
+            ctx.moveTo(craftX, landerY - 15);
+            ctx.lineTo(craftX + 14, landerY + 10);
+            ctx.lineTo(craftX - 14, landerY + 10);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cockpit window
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(craftX, landerY - 2, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Landing legs
+            ctx.strokeStyle = "#64748b";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(craftX - 10, landerY + 10);
+            ctx.lineTo(craftX - 18, landerY + 20);
+            ctx.moveTo(craftX + 10, landerY + 10);
+            ctx.lineTo(craftX + 18, landerY + 20);
+            ctx.stroke();
+        }
+
+        // Data Logging Functions
+        function logExperimentRun(planetName, parachute, thrust, speed, fuel, isSuccess) {
+            const runNumber = state.logs.length + 1;
+            const logEntry = {
+                id: runNumber,
+                stage: state.currentStage,
+                planet: planetName,
+                parachute: parachute ? 'Увімкн' : 'Вимкн',
+                thrust: `${thrust}%`,
+                speed: `${speed} м/с`,
+                fuel: `${fuel}%`,
+                isSuccess: isSuccess
+            };
+
+            state.logs.unshift(logEntry); // push to top
+
+            // Update Badge & Count
+            const badge = document.getElementById('log-count-badge');
+            badge.innerText = state.logs.length;
+            badge.classList.remove('hidden');
+            document.getElementById('total-experiments-count').innerText = state.logs.length;
+
+            renderLogTable();
+        }
+
+        function renderLogTable() {
+            const tbody = document.getElementById('data-log-tbody');
+            if (state.logs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-500 italic">Експериментів ще не проведено. Запустіть симуляцію.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = state.logs.map(log => `
+                <tr class="hover:bg-slate-800/60 border-b border-slate-800/50">
+                    <td class="p-2 text-slate-400 font-mono">#${log.id}</td>
+                    <td class="p-2 font-bold text-slate-200">${log.planet}</td>
+                    <td class="p-2">${log.parachute === 'Увімкн' ? '<span class="text-emerald-400">✓ Так</span>' : '<span class="text-slate-500">✕ Ні</span>'}</td>
+                    <td class="p-2 font-mono text-cyan-300">${log.thrust}</td>
+                    <td class="p-2 font-mono ${parseInt(log.speed) <= 40 ? 'text-emerald-400' : 'text-rose-400'}">${log.speed}</td>
+                    <td class="p-2 font-mono text-amber-300">${log.fuel}</td>
+                    <td class="p-2">
+                        ${log.isSuccess ? 
+                            '<span class="bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded text-[10px] font-bold border border-emerald-800">УСПІХ</span>' : 
+                            '<span class="bg-rose-950 text-rose-400 px-2 py-0.5 rounded text-[10px] font-bold border border-rose-800">АВАРІЯ</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function clearLogsConfirm() {
+            state.logs = [];
+            renderLogTable();
+            document.getElementById('log-count-badge').classList.add('hidden');
+            document.getElementById('total-experiments-count').innerText = "0";
+        }
+
+        // Overlay Message Modals
+        function showOverlay(isSuccess, speed, maxSpeed, fuel) {
+            const overlay = document.getElementById('sim-overlay');
+            const icon = document.getElementById('overlay-icon');
+            const title = document.getElementById('overlay-title');
+            const desc = document.getElementById('overlay-desc');
+
+            overlay.classList.remove('hidden');
+
+            if (isSuccess) {
+                icon.className = "text-5xl mb-3 text-emerald-400";
+                icon.innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+                title.innerText = "Успішна м'яка посадка!";
+                desc.innerHTML = `Швидкість при заторканні: <strong class="text-emerald-400">${speed} м/с</strong> (Макс: ${maxSpeed} м/с).<br>Залишок пального: <strong class="text-amber-300">${fuel}%</strong>. Дані зафіксовано в системі.`;
+            } else {
+                icon.className = "text-5xl mb-3 text-rose-500";
+                icon.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>`;
+                title.innerText = "Аварія при посадці!";
+                desc.innerHTML = `Швидкість посадки перевищила норму: <strong class="text-rose-400">${speed} м/с</strong> (Макс: ${maxSpeed} м/с) або вичерпано пальне.<br>Скоригуйте потужність та парашут у коді.`;
+            }
+        }
+
+        function hideOverlay() {
+            document.getElementById('sim-overlay').classList.add('hidden');
+        }
+
+        // Comprehensive Scoring Logic
+        function calculatePisaScore() {
+            let totalScore = 0;
+            const breakdown = [];
+
+            // Stage 1 Score (Max 100)
+            const s1Correct = (state.answers.stage1_planets.includes('D') && state.answers.stage1_planets.includes('G') && state.answers.stage1_planets.length === 2);
+            const stage1Pts = s1Correct ? 100 : 0;
+            totalScore += stage1Pts;
+            breakdown.push({
+                stageName: "1. Демонстрація (Контроль змінних)",
+                pts: stage1Pts,
+                max: 100,
+                desc: s1Correct ? "Вірно обрано планети D та G для ізоляції змінних гравітації." : "Невірно визначено паралельні планети з однаковою атмосферою."
+            });
+
+            // Stage 2 Score (Max 120)
+            const stage2Success = state.logs.some(l => l.stage === 2 && l.isSuccess);
+            const stage2Pts = stage2Success ? 120 : 0;
+            totalScore += stage2Pts;
+            breakdown.push({
+                stageName: "2. Тренування 2 (Посадка на D)",
+                pts: stage2Pts,
+                max: 120,
+                desc: stage2Success ? "Здійснено м'яку посадку та збережено достатній резерв пального." : "Посадку не здійснено або витрачено весь запас пального."
+            });
+
+            // Stage 3 Score (Max 140)
+            const s3AnswerCorrect = state.answers.stage3_best_planet === 'D';
+            const s3HasExperiments = state.logs.filter(l => l.planet.includes('B') || l.planet.includes('C') || l.planet.includes('D')).length >= 3;
+            let stage3Pts = 0;
+            if (s3AnswerCorrect && s3HasExperiments) stage3Pts = 140;
+            else if (s3AnswerCorrect) stage3Pts = 80;
+            totalScore += stage3Pts;
+            breakdown.push({
+                stageName: "3. Тренування 3 (Парашут)",
+                pts: stage3Pts,
+                max: 140,
+                desc: (s3AnswerCorrect && s3HasExperiments) ? "Проведено серію порівняльних тестів та правильно визначено Планету D." : "Недостатньо експериментальних даних для підтвердження висновку."
+            });
+
+            // Stage 4 Score (Max 140)
+            const s4Correct = Math.abs((state.answers.stage4_gravity_g || 0) - 7.5) <= 0.2;
+            const stage4Pts = s4Correct ? 140 : 0;
+            totalScore += stage4Pts;
+            breakdown.push({
+                stageName: "4. Тренування 4 (Гравітація G)",
+                pts: stage4Pts,
+                max: 140,
+                desc: s4Correct ? "Точно розраховано значення прискорення вільного падіння G = 7.5 м/с²." : "Значення гравітації введено некоректно."
+            });
+
+            // Stage 5 Score (Max 160)
+            const s5SpeedsCorrect = (state.answers.stage5_speed_a === 40 && state.answers.stage5_speed_e === 50);
+            const s5SuccessFlight = state.logs.some(l => l.stage === 5 && l.isSuccess);
+            let stage5Pts = 0;
+            if (s5SpeedsCorrect && s5SuccessFlight) stage5Pts = 160;
+            else if (s5SpeedsCorrect || s5SuccessFlight) stage5Pts = 90;
+            totalScore += stage5Pts;
+            breakdown.push({
+                stageName: "5. Застосування (Оптимізація A & E)",
+                pts: stage5Pts,
+                max: 160,
+                desc: (s5SpeedsCorrect && s5SuccessFlight) ? "Повноцінне виконання місії з розрахунком безпечних швидкостей (40 та 50)." : "Оптимізацію виконано частково."
+            });
+
+            // Compute PISA Levels & Codes
+            let pisaCode = "Код 1";
+            let pisaLevel = "Рівень 1–2 (Базовий)";
+            if (totalScore >= 600) {
+                pisaCode = "Код 4 (Full Credit)";
+                pisaLevel = "Рівень 6 (638–660 балів)";
+            } else if (totalScore >= 450) {
+                pisaCode = "Код 3 (Partial Credit)";
+                pisaLevel = "Рівень 4–5 (475–599 балів)";
+            } else if (totalScore >= 300) {
+                pisaCode = "Код 2 (Partial Credit)";
+                pisaLevel = "Рівень 3 (365–451 бал)";
+            }
+
+            return {
+                totalScore,
+                pisaCode,
+                pisaLevel,
+                breakdown
+            };
+        }
+
+        function updateHeaderScore() {
+            const evalResult = calculatePisaScore();
+            document.getElementById('header-score').innerText = `${evalResult.totalScore} / 660`;
+        }
+
+        function generateFullPisaReport() {
+            const evalResult = calculatePisaScore();
+            
+            document.getElementById('modal-pisa-score').innerText = evalResult.totalScore;
+            document.getElementById('modal-pisa-level').innerText = evalResult.pisaLevel;
+            document.getElementById('modal-pisa-code').innerText = evalResult.pisaCode;
+            document.getElementById('modal-total-runs').innerText = state.logs.length;
+
+            const container = document.getElementById('rubric-breakdown-container');
+            container.innerHTML = evalResult.breakdown.map(item => `
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center gap-3">
+                    <div class="space-y-0.5">
+                        <div class="text-xs font-bold text-slate-200">${item.stageName}</div>
+                        <div class="text-[11px] text-slate-400">${item.desc}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="text-sm font-extrabold ${item.pts === item.max ? 'text-emerald-400' : (item.pts > 0 ? 'text-amber-400' : 'text-slate-500')}">${item.pts} / ${item.max}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // Pedagogical statement
+            const feedbackText = document.getElementById('modal-pedagogical-feedback');
+            if (evalResult.totalScore >= 600) {
+                feedbackText.innerText = "Учень/учениця демонструють найвищий рівень дослідницької компетентності (Рівень 6 PISA). Проведено систематичні та строго ізольовані випробування, сформовано обґрунтовані висновки та досягнуто повної оптимізації маршруту.";
+            } else if (evalResult.totalScore >= 350) {
+                feedbackText.innerText = "Учень/учениця впевнено виконують симуляційні випробування та мають середній або високий рівень розуміння параметрів системи. Для досягнення максимального бала рекомендовано збільшити систематичність збереження даних та повторних експериментів.";
+            } else {
+                feedbackText.innerText = "Учень/учениця здійснюють фрагментарні або хаотичні запуски симуляції. Рекомендовано повторно опрацювати принцип ізоляції змінних та звертати увагу на табличні дані перед зміною параметрів коду.";
+            }
+
+            document.getElementById('report-modal').classList.remove('hidden');
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+        }
+
+        // Boot Initialization
+        window.onload = function() {
+            switchStage(1);
+            resetSimulation();
+            console.log("PISA 2025 Safe Landing Simulator initialized successfully.");
+        };
+    </script>
+</body>
+</html>
